@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חידון שמואל א' פרקים א- יז</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --correct-green: #4ade80;
+            --wrong-red: #f87171;
+            --pale-green: #bbf7d0;
+            --primary-text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: var(--primary-text);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* לוגו קבוע */
+        #fixed-logo {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 80px;
+            height: auto;
+            z-index: 1000;
+        }
+
+        /* זכויות יוצרים */
+        #footer {
+            position: fixed;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.9em;
+            opacity: 0.8;
+            z-index: 1000;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .hidden { display: none !important; }
+
+        /* מסך פתיחה */
+        .start-img {
+            width: 100%;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            max-height: 250px;
+            object-fit: cover;
+        }
+
+        h1 { font-size: 2.2rem; margin-bottom: 10px; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+        
+        button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s ease;
+            font-weight: bold;
+            margin: 10px 5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* בר התקדמות */
+        .progress-container {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--correct-green);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* שאלות ותשובות */
+        .question-text {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            text-align: right;
+            font-size: 1.1rem;
+        }
+
+        .option-card:hover { background: rgba(255, 255, 255, 0.25); }
+        .letter-badge {
+            background: rgba(0,0,0,0.3);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 15px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* מסך סיום */
+        .score-display { font-size: 4rem; font-weight: bold; margin: 20px 0; text-shadow: 2px 2px 5px rgba(0,0,0,0.3); }
+        .score-red { color: #fca5a5; }
+        .score-orange { color: #fcd34d; }
+        .score-green { color: #86efac; }
+        .trophy-icon { font-size: 4rem; margin-bottom: -10px; display: block; }
+        .feedback-text { font-size: 1.3rem; margin-bottom: 30px; }
+
+        /* מסך חזרה */
+        .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .review-score-badge { background: rgba(0,0,0,0.3); padding: 5px 15px; border-radius: 20px; font-weight: bold; }
+        .review-nav { display: flex; justify-content: space-between; margin-top: 25px; }
+
+        /* צבעי רמזור במצב חזרה */
+        .option-correct-user { background: var(--correct-green) !important; color: #000; border-color: #fff; }
+        .option-wrong-user { background: var(--wrong-red) !important; color: #000; border-color: #fff; }
+        .option-correct-missed { background: var(--pale-green) !important; color: #000; opacity: 0.9; border: 2px dashed #000; }
+
+        #capture-area { padding: 20px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+    <img src="logo.png" alt="לוגו" id="fixed-logo" onerror="this.style.display='none'">
+
+    <div id="start-screen" class="glass-panel">
+        <img src="https://images.unsplash.com/photo-1578301978018-3005759f48f7?auto=format&fit=crop&q=80&w=800" alt="ספר עתיק" class="start-img">
+        <h1>חידון שמואל א'</h1>
+        <h2>פרקים א' - י"ז</h2>
+        <p>בחן את ידיעותיך! כל שאלה שווה 10 נקודות.</p>
+        <button onclick="initGame()">התחל משחק</button>
+    </div>
+
+    <div id="game-screen" class="glass-panel hidden">
+        <div class="progress-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="question-text" class="question-text"></div>
+        <div id="options-container" class="options-grid"></div>
+    </div>
+
+    <div id="result-screen" class="glass-panel hidden">
+        <div id="capture-area">
+            <h1>סיום החידון!</h1>
+            <span id="trophy" class="trophy-icon hidden">🏆</span>
+            <div id="final-score" class="score-display"></div>
+            <div id="feedback-msg" class="feedback-text"></div>
+        </div>
+        <button onclick="reviewAnswers()">צפה בתשובות</button>
+        <button onclick="initGame()">נסה שוב</button>
+        <button onclick="saveResult()">שמור תוצאה</button>
+    </div>
+
+    <div id="review-screen" class="glass-panel hidden">
+        <div class="review-header">
+            <h3>בדיקת תשובות</h3>
+            <div id="review-score-badge" class="review-score-badge"></div>
+        </div>
+        <div id="review-question-text" class="question-text"></div>
+        <div id="review-options-container" class="options-grid"></div>
+        
+        <div class="review-nav">
+            <button id="prev-btn" onclick="changeReviewQuestion(-1)">הקודם</button>
+            <button onclick="showResultsScreen()">חזור לתוצאות</button>
+            <button id="next-btn" onclick="changeReviewQuestion(1)">הבא</button>
+        </div>
+    </div>
+
+    <div id="footer">מו"פ אמית &copy;</div>
+
+    <script>
+        /* * ==========================================
+         * מאגר השאלות
+         * כאן תוכל להוסיף את השאלות מקובץ ה-DOCX
+         * ==========================================
+         */
+        const originalQuestions = [
+            {
+                q: "מי הייתה אמו של שמואל הנביא?",
+                options: [
+                    { text: "חנה", isCorrect: true },
+                    { text: "פנינה", isCorrect: false },
+                    { text: "מיכל", isCorrect: false },
+                    { text: "אביגיל", isCorrect: false }
+                ]
+            },
+            {
+                q: "איזה ענק פלישתי קרא תגר על מערכות ישראל?",
+                options: [
+                    { text: "גולית", isCorrect: true },
+                    { text: "אכיש מלך גת", isCorrect: false },
+                    { text: "סרני פלשתים", isCorrect: false },
+                    { text: "דגון", isCorrect: false }
+                ]
+            },
+            {
+                q: "מי נמשח למלך הראשון על ישראל?",
+                options: [
+                    { text: "שאול בן קיש", isCorrect: true },
+                    { text: "דוד בן ישי", isCorrect: false },
+                    { text: "שלמה המלך", isCorrect: false },
+                    { text: "שמואל הרמתי", isCorrect: false }
+                ]
+            },
+            {
+                q: "מה היה שמו של הכהן הגדול בשילה כששמואל הובא למשכן כנער?",
+                options: [
+                    { text: "עלי הכהן", isCorrect: true },
+                    { text: "פנחס הכהן", isCorrect: false },
+                    { text: "חפני הכהן", isCorrect: false },
+                    { text: "צדוק הכהן", isCorrect: false }
+                ]
+            },
+            {
+                q: "באיזה כלי נשק השתמש דוד כדי להכניע את גולית?",
+                options: [
+                    { text: "קלע ואבן חלוקי נחל", isCorrect: true },
+                    { text: "חרב כבדה", isCorrect: false },
+                    { text: "חנית ושריון קשקשים", isCorrect: false },
+                    { text: "קשת וחצים", isCorrect: false }
+                ]
+            }
+            // להוספת שאלות נוספות, פשוט העתק את הבלוק שלמעלה ושנה את הטקסט
+        ];
+
+        // משתני מערכת
+        let gameQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = []; // שומר את האובייקט של התשובה שהמשתמש בחר
+        let currentReviewIndex = 0;
+        const letters = ['א', 'ב', 'ג', 'ד'];
+
+        // פונקציית ערבוב מערך (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // אתחול המשחק
+        function initGame() {
+            // יצירת עותק עמוק של השאלות כדי לא לשנות את המקור
+            gameQuestions = JSON.parse(JSON.stringify(originalQuestions));
+            
+            // ערבוב השאלות
+            shuffleArray(gameQuestions);
+            
+            // ערבוב התשובות בתוך כל שאלה
+            gameQuestions.forEach(q => shuffleArray(q.options));
+
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+            
+            switchScreen('start-screen', 'game-screen');
+            switchScreen('result-screen', 'game-screen');
+            renderQuestion();
+        }
+
+        // הצגת שאלה
+        function renderQuestion() {
+            const q = gameQuestions[currentQuestionIndex];
+            document.getElementById('question-text').innerText = `${currentQuestionIndex + 1}. ${q.q}`;
+            
+            // עדכון בר התקדמות
+            const progress = (currentQuestionIndex / gameQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.innerHTML = `
+                    <div class="letter-badge">${letters[index]}</div>
+                    <div>${opt.text}</div>
+                `;
+                card.onclick = () => handleAnswer(opt);
+                optionsContainer.appendChild(card);
+            });
+        }
+
+        // בחירת תשובה
+        function handleAnswer(selectedOption) {
+            userAnswers.push(selectedOption);
+            if (selectedOption.isCorrect) {
+                score += 10;
+            }
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < gameQuestions.length) {
+                renderQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        // סיום המשחק
+        function endGame() {
+            switchScreen('game-screen', 'result-screen');
+            
+            // חישוב אחוזים
+            const maxScore = gameQuestions.length * 10;
+            const percentage = (score / maxScore) * 100;
+            
+            const scoreDisplay = document.getElementById('final-score');
+            const feedbackMsg = document.getElementById('feedback-msg');
+            const trophy = document.getElementById('trophy');
+            
+            scoreDisplay.innerText = `${score} / ${maxScore}`;
+            scoreDisplay.className = 'score-display'; // Reset classes
+            trophy.classList.add('hidden');
+
+            // רמזור ומשוב מותאם
+            if (percentage >= 80) {
+                scoreDisplay.classList.add('score-green');
+                feedbackMsg.innerText = "כל הכבוד! הפגנת ידע מצוין בספר שמואל א'.";
+                trophy.classList.remove('hidden');
+                triggerConfetti();
+            } else if (percentage >= 50) {
+                scoreDisplay.classList.add('score-orange');
+                feedbackMsg.innerText = "תוצאה יפה! עם קצת חזרה אפשר להגיע לשלמות.";
+            } else {
+                scoreDisplay.classList.add('score-red');
+                feedbackMsg.innerText = "לא נורא, זו הזדמנות מצוינת לחזור על הפרקים ולנסות שוב!";
+            }
+        }
+
+        // קונפטי
+        function triggerConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+        function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+        // כניסה למצב חזרה
+        function reviewAnswers() {
+            currentReviewIndex = 0;
+            switchScreen('result-screen', 'review-screen');
+            renderReviewQuestion();
+        }
+
+        // הצגת שאלת חזרה
+        function renderReviewQuestion() {
+            const q = gameQuestions[currentReviewIndex];
+            const userAnswer = userAnswers[currentReviewIndex];
+            
+            document.getElementById('review-question-text').innerText = `${currentReviewIndex + 1}. ${q.q}`;
+            
+            // ציון לשאלה
+            const scoreBadge = document.getElementById('review-score-badge');
+            if (userAnswer.isCorrect) {
+                scoreBadge.innerText = "10 נק'";
+                scoreBadge.style.color = "var(--correct-green)";
+            } else {
+                scoreBadge.innerText = "0 נק'";
+                scoreBadge.style.color = "var(--wrong-red)";
+            }
+
+            const optionsContainer = document.getElementById('review-options-container');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                
+                // לוגיקת צבעים למשוב
+                if (opt.isCorrect && opt === userAnswer) {
+                    card.classList.add('option-correct-user'); // צדק וסומן - ירוק
+                } else if (!opt.isCorrect && opt === userAnswer) {
+                    card.classList.add('option-wrong-user'); // טעה וסומן - אדום
+                } else if (opt.isCorrect && opt !== userAnswer) {
+                    card.classList.add('option-correct-missed'); // התשובה הנכונה שפוספסה - ירוק בהיר
+                }
+
+                card.innerHTML = `
+                    <div class="letter-badge" style="background: rgba(0,0,0,0.1); border: 1px solid rgba(0,0,0,0.2);">${letters[index]}</div>
+                    <div>${opt.text}</div>
+                `;
+                optionsContainer.appendChild(card);
+            });
+
+            // ניהול כפתורי הבא/הקודם
+            document.getElementById('prev-btn').style.visibility = currentReviewIndex === 0 ? 'hidden' : 'visible';
+            document.getElementById('next-btn').style.visibility = currentReviewIndex === gameQuestions.length - 1 ? 'hidden' : 'visible';
+        }
+
+        function changeReviewQuestion(direction) {
+            currentReviewIndex += direction;
+            renderReviewQuestion();
+        }
+
+        function showResultsScreen() {
+            switchScreen('review-screen', 'result-screen');
+        }
+
+        // שמירת תוצאה כתמונה
+        function saveResult() {
+            const captureElement = document.getElementById('capture-area');
+            
+            // זמנית מסירים אנימציות כדי למנוע באגים בצילום המסך של הספריה
+            captureElement.style.background = "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)";
+            
+            html2canvas(captureElement, {
+                backgroundColor: null,
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'חידון_שמואל_א_תוצאה.png';
+                link.href = canvas.toDataURL();
+                link.click();
+                captureElement.style.background = "transparent";
+            });
+        }
+
+        // פונקציית עזר להחלפת מסכים
+        function switchScreen(hideId, showId) {
+            document.getElementById(hideId).classList.add('hidden');
+            document.getElementById(showId).classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
